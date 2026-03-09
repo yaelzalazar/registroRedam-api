@@ -1,0 +1,288 @@
+package com.drp.redamRegistro.registroRedam.persistence.service;
+
+import com.drp.redamRegistro.registroRedam.persistence.dto.deudorRequest;
+import com.drp.redamRegistro.registroRedam.persistence.dto.deudorResponse;
+import com.drp.redamRegistro.registroRedam.persistence.dto.registroRedamRequest;
+import com.drp.redamRegistro.registroRedam.persistence.dto.registroRedamResponse;
+import com.drp.redamRegistro.registroRedam.persistence.entities.*;
+import com.drp.redamRegistro.registroRedam.persistence.exceptions.MissingFieldException;
+import com.drp.redamRegistro.registroRedam.persistence.exceptions.ResourceNotFoundException;
+import com.drp.redamRegistro.registroRedam.persistence.repository.*;
+import com.drp.redamRegistro.registroRedam.persistence.utils.ApiResponse;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.Objects;
+
+@Service
+public class registroRedamService {
+
+    private final registroRedamRepository registroRepository;
+    private final provinciaRepository provinciaRepository;
+    private final tribunalRepository tribunalRepository;
+    private final deudorRepository deudorRepository;
+    private final expedienteRepository expedienteRepository;
+    private final auditoriaModificadoRepository auditoriaRepository;
+
+    public registroRedamService(
+            registroRedamRepository registroRepository,
+            provinciaRepository provinciaRepository,
+            tribunalRepository tribunalRepository,
+            deudorRepository deudorRepository,
+            expedienteRepository expedienteRepository,
+            auditoriaModificadoRepository auditoriaRepository
+    ) {
+        this.registroRepository = registroRepository;
+        this.provinciaRepository = provinciaRepository;
+        this.tribunalRepository = tribunalRepository;
+        this.deudorRepository = deudorRepository;
+        this.expedienteRepository = expedienteRepository;
+        this.auditoriaRepository = auditoriaRepository;
+    }
+
+    private String toUpper(String valor) {
+        return valor == null ? null : valor.toUpperCase();
+    }
+
+    // ============================ CREAR DEUDOR ============================
+    @Transactional
+    public ApiResponse<deudorResponse> crearDeudor(deudorRequest request) {
+
+        if (deudorRepository.existsByDocDeudor(request.getDocDeudor())) {
+            deudor existente = deudorRepository
+                    .findByDocDeudor(request.getDocDeudor())
+                    .orElseThrow();
+
+            return new ApiResponse<>(
+                    false,
+                    200,
+                    "El deudor ya existe",
+                    mapToDeudorDTO(existente)
+            );
+        }
+
+        deudor nuevo = new deudor();
+        nuevo.setTipoDocDeudor(toUpper(request.getTipoDocDeudor()));
+        nuevo.setDocDeudor(toUpper(request.getDocDeudor()));
+        nuevo.setNombresDeudor(toUpper(request.getNombresDeudor()));
+        nuevo.setApellidosDeudor(toUpper(request.getApellidosDeudor()));
+
+        return new ApiResponse<>(
+                true,
+                200,
+                "Deudor creado correctamente",
+                mapToDeudorDTO(deudorRepository.save(nuevo))
+        );
+    }
+
+    // ============================ CREAR REGISTRO ============================
+    @Transactional
+    public ApiResponse<registroRedamResponse> crear(registroRedamRequest request) {
+
+        provincias provincia = provinciaRepository
+                .findByProvinciaIgnoreCase(request.getProvincia())
+                .orElseThrow(() -> new ResourceNotFoundException("Provincia no encontrada"));
+
+        tribunales tribunal = tribunalRepository
+                .findByTribunalIgnoreCase(request.getTribunal())
+                .orElseThrow(() -> new ResourceNotFoundException("Tribunal no encontrado"));
+
+        deudor deudor = deudorRepository
+                .findByDocDeudor(request.getDniDeudor())
+                .orElseThrow(() -> new ResourceNotFoundException("Deudor no encontrado"));
+
+        var expedienteExistente = expedienteRepository
+                .findByDeudor_IdAndTribunal_IdAndNumeroExpediente(
+                        deudor.getId(),
+                        tribunal.getId(),
+                        request.getNumeroExpediente()
+                );
+
+        if (expedienteExistente.isPresent()) {
+            return new ApiResponse<>(
+                    false,
+                    200,
+                    "El expediente ya existe para este deudor en el tribunal indicado",
+                    null
+            );
+        }
+
+        expediente nuevoExpediente = new expediente();
+        nuevoExpediente.setDeudor(deudor);
+        nuevoExpediente.setTribunal(tribunal);
+        nuevoExpediente.setNumeroExpediente(toUpper(request.getNumeroExpediente()));
+        expedienteRepository.save(nuevoExpediente);
+
+        registroRedam registro = new registroRedam();
+        registro.setProvincia(provincia);
+        registro.setExpediente(nuevoExpediente);
+        registro.setMotivo(toUpper(request.getMotivo()));
+        registro.setMonto(toUpper(request.getMonto()));
+        registro.setBanco(toUpper(request.getBanco()));
+        registro.setNombreDemandante(toUpper(request.getNombreDemandante()));
+        registro.setApellidoDemandante(toUpper(request.getApellidoDemandante()));
+        registro.setTipoDocDemandante(toUpper(request.getTipoDocDemandante()));
+        registro.setDniDemandante(toUpper(request.getDniDemandante()));
+        registro.setObservaciones(toUpper(request.getObservaciones()));
+
+        return new ApiResponse<>(
+                true,
+                200,
+                "Registro creado correctamente",
+                mapToRegistroDTO(registroRepository.save(registro))
+        );
+    }
+
+    // ============================ BUSCAR ============================
+    public List<registroRedamResponse> buscar(String dni, String nombre, String apellido) {
+
+        List<registroRedam> resultados =
+                registroRepository
+                        .findByExpediente_Deudor_DocDeudorAndExpediente_Deudor_NombresDeudorContainingIgnoreCaseAndExpediente_Deudor_ApellidosDeudorContainingIgnoreCaseAndFechaBajaDeudorIsNull(
+                                dni, nombre, apellido);
+
+        if (resultados.isEmpty()) {
+            throw new ResourceNotFoundException("No se encontraron resultados");
+        }
+
+        return resultados.stream()
+                .map(this::mapToRegistroDTO)
+                .toList();
+    }
+
+    public List<registroRedamResponse> listarExpedientesPorDni(String dni) {
+
+        List<registroRedam> registros =
+                registroRepository
+                        .findByExpediente_Deudor_DocDeudorAndFechaBajaDeudorIsNull(dni);
+
+        if (registros.isEmpty()) {
+            throw new ResourceNotFoundException("No se encontraron expedientes activos");
+        }
+
+        return registros.stream()
+                .map(this::mapToRegistroDTO)
+                .toList();
+    }
+
+    public List<registroRedamResponse> buscarPorNumeroExpediente(String numero) {
+
+        List<registroRedam> registros =
+                registroRepository
+                        .findByExpediente_NumeroExpedienteAndFechaBajaDeudorIsNull(numero);
+
+        if (registros.isEmpty()) {
+            throw new ResourceNotFoundException("No se encontraron registros");
+        }
+
+        return registros.stream()
+                .map(this::mapToRegistroDTO)
+                .toList();
+    }
+
+    // ============================ ACTUALIZAR ============================
+    @Transactional
+    public ApiResponse<registroRedamResponse> actualizar(Long id, registroRedamRequest request) {
+
+        registroRedam registro = registroRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Registro no encontrado"));
+
+        if (registro.getFechaBajaDeudor() != null) {
+            throw new MissingFieldException("No se puede modificar un registro dado de baja");
+        }
+
+        actualizarCampo(registro, "motivo", registro.getMotivo(), request.getMotivo(), registro::setMotivo);
+        actualizarCampo(registro, "monto", registro.getMonto(), request.getMonto(), registro::setMonto);
+        actualizarCampo(registro, "banco", registro.getBanco(), request.getBanco(), registro::setBanco);
+        actualizarCampo(registro, "nombre_demandante", registro.getNombreDemandante(), request.getNombreDemandante(), registro::setNombreDemandante);
+        actualizarCampo(registro, "apellido_demandante", registro.getApellidoDemandante(), request.getApellidoDemandante(), registro::setApellidoDemandante);
+        actualizarCampo(registro, "tipo_doc_demandante", registro.getTipoDocDemandante(), request.getTipoDocDemandante(), registro::setTipoDocDemandante);
+        actualizarCampo(registro, "dni_demandante", registro.getDniDemandante(), request.getDniDemandante(), registro::setDniDemandante);
+        actualizarCampo(registro, "observaciones", registro.getObservaciones(), request.getObservaciones(), registro::setObservaciones);
+
+        return new ApiResponse<>(
+                true,
+                200,
+                "Registro actualizado correctamente",
+                mapToRegistroDTO(registroRepository.save(registro))
+        );
+    }
+
+    private void actualizarCampo(
+            registroRedam registro,
+            String campo,
+            String actual,
+            String nuevo,
+            java.util.function.Consumer<String> setter
+    ) {
+        String nuevoUpper = toUpper(nuevo);
+
+        if (!Objects.equals(actual, nuevoUpper)) {
+            auditarCambio(registro, campo, actual, nuevo);
+            setter.accept(nuevoUpper);
+        }
+    }
+
+    // ============================ ELIMINAR ============================
+    @Transactional
+    public ApiResponse<Void> eliminar(Long id) {
+
+        registroRedam registro = registroRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Registro no encontrado"));
+
+        registro.setFechaBajaDeudor(OffsetDateTime.now());
+        registroRepository.save(registro);
+
+        return new ApiResponse<>(true, 200, "Registro eliminado correctamente", null);
+    }
+
+    // ============================ MAPS ============================
+
+    private deudorResponse mapToDeudorDTO(deudor entidad) {
+        deudorResponse dto = new deudorResponse();
+        dto.setId(entidad.getId());
+        dto.setTipoDocDeudor(entidad.getTipoDocDeudor());
+        dto.setDocDeudor(entidad.getDocDeudor());
+        dto.setNombresDeudor(entidad.getNombresDeudor());
+        dto.setApellidosDeudor(entidad.getApellidosDeudor());
+        return dto;
+    }
+
+    private registroRedamResponse mapToRegistroDTO(registroRedam registro) {
+
+        registroRedamResponse dto = new registroRedamResponse();
+
+        dto.setId(registro.getId());
+        dto.setProvincia(registro.getProvincia().getProvincia());
+        dto.setTribunal(registro.getExpediente().getTribunal().getTribunal());
+        dto.setNumeroExpediente(registro.getExpediente().getNumeroExpediente());
+        dto.setDniDeudor(registro.getExpediente().getDeudor().getDocDeudor());
+        dto.setNombreDeudor(registro.getExpediente().getDeudor().getNombresDeudor());
+        dto.setApellidoDeudor(registro.getExpediente().getDeudor().getApellidosDeudor());
+        dto.setTipoDocDeudor(registro.getExpediente().getDeudor().getTipoDocDeudor());
+        dto.setMotivo(registro.getMotivo());
+        dto.setMonto(registro.getMonto());
+        dto.setBanco(registro.getBanco());
+        dto.setNombreDemandante(registro.getNombreDemandante());
+        dto.setApellidoDemandante(registro.getApellidoDemandante());
+        dto.setTipoDocDemandante(registro.getTipoDocDemandante());
+        dto.setDniDemandante(registro.getDniDemandante());
+        dto.setObservaciones(registro.getObservaciones());
+
+        return dto;
+    }
+
+    private void auditarCambio(registroRedam registro, String campo, String anterior, String nuevo) {
+
+        auditoriaModificado audit = new auditoriaModificado();
+        audit.setRegistroRedam(registro);
+        audit.setCampoModificado(campo);
+        audit.setValorAnterior(anterior);
+        audit.setValorNuevo(nuevo);
+        audit.setFechaModificacion(OffsetDateTime.now());
+
+        auditoriaRepository.save(audit);
+    }
+}
