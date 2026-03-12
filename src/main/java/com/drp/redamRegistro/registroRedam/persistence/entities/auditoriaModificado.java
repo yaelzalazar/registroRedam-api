@@ -18,10 +18,6 @@ public class auditoriaModificado {
     @JoinColumn(name = "registro_redam_id")
     private registroRedam registroRedam;
 
-    //@ManyToOne(optional = false)
-    //@JoinColumn(name = "usuario_id")
-    //private usuarios usuario;
-
     @Column(name = "campo_modificado")
     private String campoModificado;
 

@@ -11,6 +11,3 @@ public interface deudorRepository extends JpaRepository<deudor, Long> {
 
     boolean existsByDocDeudor(String docDeudor);
 }
-
-//exisby validamos si ya exite
-//findBy para devolver si ya existe

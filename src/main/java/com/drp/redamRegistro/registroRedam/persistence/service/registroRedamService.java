@@ -1,9 +1,6 @@
 package com.drp.redamRegistro.registroRedam.persistence.service;
 
-import com.drp.redamRegistro.registroRedam.persistence.dto.deudorRequest;
-import com.drp.redamRegistro.registroRedam.persistence.dto.deudorResponse;
-import com.drp.redamRegistro.registroRedam.persistence.dto.registroRedamRequest;
-import com.drp.redamRegistro.registroRedam.persistence.dto.registroRedamResponse;
+import com.drp.redamRegistro.registroRedam.persistence.dto.*;
 import com.drp.redamRegistro.registroRedam.persistence.entities.*;
 import com.drp.redamRegistro.registroRedam.persistence.exceptions.MissingFieldException;
 import com.drp.redamRegistro.registroRedam.persistence.exceptions.ResourceNotFoundException;
@@ -238,8 +235,29 @@ public class registroRedamService {
         return new ApiResponse<>(true, 200, "Registro eliminado correctamente", null);
     }
 
-    // ============================ MAPS ============================
+    // ============================ LISTAR TRIBUNALES ============================
 
+    public ApiResponse<List<tribunalResponse>> listarTribunales() {
+
+        List<tribunales> lista = tribunalRepository.findAll();
+
+        if (lista.isEmpty()) {
+            throw new ResourceNotFoundException("No hay tribunales cargados");
+        }
+
+        List<tribunalResponse> response = lista.stream()
+                .map(this::mapToTribunalDTO)
+                .toList();
+
+        return new ApiResponse<>(
+                true,
+                200,
+                "Tribunales encontrados",
+                response
+        );
+    }
+
+    // ============================ MAPS ============================
     private deudorResponse mapToDeudorDTO(deudor entidad) {
         deudorResponse dto = new deudorResponse();
         dto.setId(entidad.getId());
@@ -249,7 +267,7 @@ public class registroRedamService {
         dto.setApellidosDeudor(entidad.getApellidosDeudor());
         return dto;
     }
-
+//==============================================================================================
     private registroRedamResponse mapToRegistroDTO(registroRedam registro) {
 
         registroRedamResponse dto = new registroRedamResponse();
@@ -273,7 +291,7 @@ public class registroRedamService {
 
         return dto;
     }
-
+    //=====================================================================================================
     private void auditarCambio(registroRedam registro, String campo, String anterior, String nuevo) {
 
         auditoriaModificado audit = new auditoriaModificado();
@@ -284,5 +302,16 @@ public class registroRedamService {
         audit.setFechaModificacion(OffsetDateTime.now());
 
         auditoriaRepository.save(audit);
+    }
+
+    //=======================================================================================================
+    private tribunalResponse mapToTribunalDTO(tribunales entidad) {
+
+        tribunalResponse dto = new tribunalResponse();
+        dto.setId(entidad.getId());
+        dto.setProvincia(entidad.getProvincia().getProvincia());
+        dto.setTribunal(entidad.getTribunal());
+
+        return dto;
     }
 }

@@ -1,9 +1,7 @@
 package com.drp.redamRegistro.registroRedam.persistence.controller;
 
 import com.drp.redamRegistro.registroRedam.persistence.dto.*;
-import com.drp.redamRegistro.registroRedam.persistence.entities.usuarios;
 import com.drp.redamRegistro.registroRedam.persistence.service.registroRedamService;
-import com.drp.redamRegistro.registroRedam.persistence.service.usuarioService;
 import com.drp.redamRegistro.registroRedam.persistence.utils.ApiResponse;
 import com.drp.redamRegistro.registroRedam.persistence.dto.deudorResponse;
 
@@ -86,5 +84,13 @@ public class registroRedamController {
     @DeleteMapping("/{id}")
     public ResponseEntity<ApiResponse<Void>> eliminar(@PathVariable Long id) {
         return ResponseEntity.ok(registroRedamService.eliminar(id));
+    }
+
+    // ===================Recuperar los tribunales de la base
+    @GetMapping("/tribunales")
+    public ResponseEntity<ApiResponse<List<tribunalResponse>>> listarTribunales() {
+        return ResponseEntity.ok(
+                registroRedamService.listarTribunales()
+        );
     }
 }

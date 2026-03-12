@@ -20,7 +20,6 @@ public class tribunales {
     private provincias provincia;
 
     //datos del tribunal
-
     @Column(name = "tribunal")
     private String tribunal;
 
