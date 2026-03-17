@@ -43,26 +43,47 @@ public class registroRedamService {
         return valor == null ? null : valor.toUpperCase();
     }
 
-    // ============================ CREAR DEUDOR ============================
+    //================================= CREAR DEUDOR ==================================================================
     @Transactional
     public ApiResponse<deudorResponse> crearDeudor(deudorRequest request) {
 
-        if (deudorRepository.existsByDocDeudor(request.getDocDeudor())) {
-            deudor existente = deudorRepository
-                    .findByDocDeudor(request.getDocDeudor())
-                    .orElseThrow();
+        String dni = toUpper(request.getDocDeudor());
 
+        //Validación
+        if (dni == null || dni.isBlank()) {
+            throw new MissingFieldException("El DNI es obligatorio");
+        }
+
+        //Buscar si existe deudor
+        deudor existente = deudorRepository.findByDocDeudor(dni).orElse(null);
+
+        if (existente != null) {
+
+         //Verificar si tiene registros activos
+            boolean tieneActivos = registroRepository.existsByExpediente_Deudor_DocDeudorAndFechaBajaDeudorIsNull(dni);
+
+            if (tieneActivos) {
+                return new ApiResponse<>(
+                        false,
+                        200,
+                        "El deudor ya existe",
+                        mapToDeudorDTO(existente)
+                );
+            }
+
+         //Caso: existe pero todos sus registros están dados de baja
             return new ApiResponse<>(
-                    false,
+                    true,
                     200,
-                    "El deudor ya existe",
+                    "Deudor reutilizado (no tiene registros activos)",
                     mapToDeudorDTO(existente)
             );
         }
 
+        //Crear nuevo
         deudor nuevo = new deudor();
         nuevo.setTipoDocDeudor(toUpper(request.getTipoDocDeudor()));
-        nuevo.setDocDeudor(toUpper(request.getDocDeudor()));
+        nuevo.setDocDeudor(dni);
         nuevo.setNombresDeudor(toUpper(request.getNombresDeudor()));
         nuevo.setApellidosDeudor(toUpper(request.getApellidosDeudor()));
 
@@ -74,7 +95,7 @@ public class registroRedamService {
         );
     }
 
-    // ============================ CREAR REGISTRO ============================
+    //============================ CREAR REGISTRO ======================================================================
     @Transactional
     public ApiResponse<registroRedamResponse> crear(registroRedamRequest request) {
 
@@ -132,7 +153,7 @@ public class registroRedamService {
         );
     }
 
-    // ============================ BUSCAR ============================
+    //===================================== BUSCAR ====================================================================
     public List<registroRedamResponse> buscar(String dni, String nombre, String apellido) {
 
         List<registroRedam> resultados =
@@ -148,12 +169,11 @@ public class registroRedamService {
                 .map(this::mapToRegistroDTO)
                 .toList();
     }
-
+    //===================================LISTAR EXPEDIENTE SOLO POR DNI=================================================
     public List<registroRedamResponse> listarExpedientesPorDni(String dni) {
 
         List<registroRedam> registros =
-                registroRepository
-                        .findByExpediente_Deudor_DocDeudorAndFechaBajaDeudorIsNull(dni);
+                registroRepository.findByExpediente_Deudor_DocDeudorAndFechaBajaDeudorIsNull(dni);
 
         if (registros.isEmpty()) {
             throw new ResourceNotFoundException("No se encontraron expedientes activos");
@@ -163,12 +183,11 @@ public class registroRedamService {
                 .map(this::mapToRegistroDTO)
                 .toList();
     }
-
+    //===================================LISTAR POR NRO EXPEDIENTE======================================================
     public List<registroRedamResponse> buscarPorNumeroExpediente(String numero) {
 
         List<registroRedam> registros =
-                registroRepository
-                        .findByExpediente_NumeroExpedienteAndFechaBajaDeudorIsNull(numero);
+                registroRepository.findByExpediente_NumeroExpedienteAndFechaBajaDeudorIsNull(numero);
 
         if (registros.isEmpty()) {
             throw new ResourceNotFoundException("No se encontraron registros");
@@ -179,7 +198,7 @@ public class registroRedamService {
                 .toList();
     }
 
-    // ============================ ACTUALIZAR ============================
+    // =============================================== ACTUALIZAR =====================================================
     @Transactional
     public ApiResponse<registroRedamResponse> actualizar(Long id, registroRedamRequest request) {
 
@@ -192,7 +211,7 @@ public class registroRedamService {
 
         deudor deudor = registro.getExpediente().getDeudor();
 
-        // ==================== DNI ====================
+        //==================== DNI ====================
         String nuevoDni = toUpper(request.getDniDeudor());
         String dniActual = deudor.getDocDeudor();
 
@@ -305,6 +324,69 @@ public class registroRedamService {
                 response
         );
     }
+    //==================Redam detalle completo como la api vieja========================================================
+    public deudorDetalleResponse obtenerDetallePorDni(String dni) {
+
+        String dniUpper = toUpper(dni);
+
+        List<registroRedam> registros =
+                registroRepository.findByExpediente_Deudor_DocDeudorAndFechaBajaDeudorIsNull(dniUpper);
+
+        deudorDetalleResponse response = new deudorDetalleResponse();
+        response.setFlag(true);
+        response.setFechaHoraConsulta(
+                java.time.format.DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm:ss").format(java.time.LocalDateTime.now())
+        );
+
+        List<deudorDetalleResponse.contenidoDetalle> contenido = new java.util.ArrayList<>();
+
+        if (registros.isEmpty()) {
+
+            response.setEsDeudor("No");
+
+            deudorDetalleResponse.contenidoDetalle item = new deudorDetalleResponse.contenidoDetalle();
+            item.setRegistro(0);
+            item.setTribunal("-");
+            item.setDni(dniUpper);
+            item.setDeudor("-");
+            item.setProvincia("MENDOZA");
+            item.setAlta("-");
+
+            contenido.add(item);
+
+        } else {
+
+            response.setEsDeudor("Sí");
+
+            int i = 0;
+
+            for (registroRedam r : registros) {
+
+                deudorDetalleResponse.contenidoDetalle item = new deudorDetalleResponse.contenidoDetalle();
+
+                item.setRegistro(i++);
+                item.setTribunal(r.getExpediente().getTribunal().getTribunal());
+                item.setDni(r.getExpediente().getDeudor().getDocDeudor());
+
+                String nombreCompleto =
+                        r.getExpediente().getDeudor().getApellidosDeudor() + ", " +
+                                r.getExpediente().getDeudor().getNombresDeudor();
+
+                item.setDeudor(nombreCompleto);
+                item.setProvincia(r.getProvincia().getProvincia());
+
+                String fechaAlta = r.getFechaAltaDeudor() != null
+                        ? r.getFechaAltaDeudor().toLocalDate().toString()
+                        : "-";
+
+                item.setAlta(fechaAlta);
+
+                contenido.add(item);
+            }
+        }
+        response.setContenido(contenido);
+        return response;
+    }
 
     // ============================ MAPS ============================
     private deudorResponse mapToDeudorDTO(deudor entidad) {
@@ -363,4 +445,5 @@ public class registroRedamService {
 
         return dto;
     }
+
 }

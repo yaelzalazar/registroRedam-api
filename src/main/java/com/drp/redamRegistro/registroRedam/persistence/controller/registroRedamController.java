@@ -35,7 +35,7 @@ public class registroRedamController {
         );
     }
 
-    //===================Buscar por dni+nombre+apellido========================================
+    //================================Buscar por dni+nombre+apellido===================================================
     @GetMapping
     public ResponseEntity<ApiResponse<List<registroRedamResponse>>> buscar(
             @RequestParam String dni,
@@ -49,7 +49,7 @@ public class registroRedamController {
                 new ApiResponse<>(true, 200,
                         "Resultados encontrados", resultados));
     }
-    //========================================Buscar por dni solo=================================
+    //========================================Buscar por dni solo======================================================
     @GetMapping("/deudor/{dni}/expedientes")
     public ResponseEntity<ApiResponse<List<registroRedamResponse>>> listarPorDni(
             @PathVariable String dni) {
@@ -59,7 +59,7 @@ public class registroRedamController {
                         "Expedientes encontrados",
                         registroRedamService.listarExpedientesPorDni(dni)));
     }
-    //========================buscar por expediente===============================
+    //========================buscar por expediente====================================================================
     @GetMapping("/expediente/{numero}")
     public ResponseEntity<ApiResponse<List<registroRedamResponse>>> buscarPorExpediente(
             @PathVariable String numero) {
@@ -69,8 +69,7 @@ public class registroRedamController {
                         "Registros encontrados",
                         registroRedamService.buscarPorNumeroExpediente(numero)));
     }
-    //=====================modificar================================================
-    //=================================-Modificar====================================================
+    //=================================-Modificar======================================================================
     @PutMapping("/{id}")
     public ResponseEntity<ApiResponse<registroRedamResponse>> actualizarRegistroRedam(
             @PathVariable Long id,
@@ -80,17 +79,23 @@ public class registroRedamController {
                 registroRedamService.actualizar(id, request)
         );
     }
-    // ============eliminar========================
+    // ===================================eliminar=====================================================================
     @DeleteMapping("/{id}")
     public ResponseEntity<ApiResponse<Void>> eliminar(@PathVariable Long id) {
         return ResponseEntity.ok(registroRedamService.eliminar(id));
     }
 
-    // ===================Recuperar los tribunales de la base
+    // ================================Recuperar los tribunales de la base=============================================
     @GetMapping("/tribunales")
     public ResponseEntity<ApiResponse<List<tribunalResponse>>> listarTribunales() {
         return ResponseEntity.ok(
                 registroRedamService.listarTribunales()
         );
     }
+    //================================Detalle completo (como la api vieja de redam)=====================================
+    @GetMapping("/redam/deudores/detalles")
+    public deudorDetalleResponse obtenerDetalle(@RequestParam String dni) {
+        return registroRedamService.obtenerDetallePorDni(dni);
+    }
+
 }
