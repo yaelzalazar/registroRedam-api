@@ -9,6 +9,7 @@ import lombok.Data;
 //respuesta del json en el insert de forma ordenada:
 @JsonPropertyOrder({
         "id",
+
         "provincia",
         "tribunal",
         "dniDeudor",
@@ -36,6 +37,15 @@ public class registroRedamRequest {
 
     @NotBlank(message = "El DNI del deudor es obligatorio")
     private String dniDeudor;
+
+    @NotBlank(message = "El Nombre del deudor es obligatorio")
+    private String nombreDeudor;
+
+    @NotBlank(message = "El Apellido del deudor es obligatorio")
+    private String apellidoDeudor;
+
+    @NotBlank(message = "El tipo de documento del deudor es obligatorio")
+    private String tipoDocDeudor;
 
     // ================= EXPEDIENTE =================
 

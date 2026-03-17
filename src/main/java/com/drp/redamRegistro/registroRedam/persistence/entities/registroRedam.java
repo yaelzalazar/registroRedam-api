@@ -55,4 +55,7 @@ public class registroRedam {
 
     @Column(name = "observaciones")
     private String observaciones;
+
+    @Column(name = "eliminado")
+    private String eliminado;
 }

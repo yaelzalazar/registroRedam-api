@@ -190,6 +190,53 @@ public class registroRedamService {
             throw new MissingFieldException("No se puede modificar un registro dado de baja");
         }
 
+        deudor deudor = registro.getExpediente().getDeudor();
+
+        // ==================== DNI ====================
+        String nuevoDni = toUpper(request.getDniDeudor());
+        String dniActual = deudor.getDocDeudor();
+
+        //VALIDACIÓN
+        if (nuevoDni == null || nuevoDni.isBlank()) {
+            throw new MissingFieldException("El DNI no puede ser vacío");
+        }
+
+        if (!Objects.equals(dniActual, nuevoDni)) {
+
+            deudorRepository.findByDocDeudor(nuevoDni).ifPresent(d -> {
+                if (!d.getId().equals(deudor.getId())) {
+                    throw new MissingFieldException("Ya existe un deudor con ese DNI");
+                }
+            });
+
+            auditarCambio(registro, "dni_deudor", dniActual, nuevoDni);
+            deudor.setDocDeudor(nuevoDni);
+        }
+
+        // ==================== TIPO DOC ====================
+        if (!Objects.equals(deudor.getTipoDocDeudor(), toUpper(request.getTipoDocDeudor()))) {
+            auditarCambio(registro, "tipo_doc_deudor",
+                    deudor.getTipoDocDeudor(), request.getTipoDocDeudor());
+            deudor.setTipoDocDeudor(toUpper(request.getTipoDocDeudor()));
+        }
+
+        // ==================== NOMBRE ====================
+        if (!Objects.equals(deudor.getNombresDeudor(), toUpper(request.getNombreDeudor()))) {
+            auditarCambio(registro, "nombre_deudor",
+                    deudor.getNombresDeudor(), request.getNombreDeudor());
+            deudor.setNombresDeudor(toUpper(request.getNombreDeudor()));
+        }
+
+        // ==================== APELLIDO ====================
+        if (!Objects.equals(deudor.getApellidosDeudor(), toUpper(request.getApellidoDeudor()))) {
+            auditarCambio(registro, "apellido_deudor",
+                    deudor.getApellidosDeudor(), request.getApellidoDeudor());
+            deudor.setApellidosDeudor(toUpper(request.getApellidoDeudor()));
+        }
+
+        deudorRepository.save(deudor);
+
+        // ==================== CAMPOS DEL REGISTRO ====================
         actualizarCampo(registro, "motivo", registro.getMotivo(), request.getMotivo(), registro::setMotivo);
         actualizarCampo(registro, "monto", registro.getMonto(), request.getMonto(), registro::setMonto);
         actualizarCampo(registro, "banco", registro.getBanco(), request.getBanco(), registro::setBanco);
@@ -199,11 +246,13 @@ public class registroRedamService {
         actualizarCampo(registro, "dni_demandante", registro.getDniDemandante(), request.getDniDemandante(), registro::setDniDemandante);
         actualizarCampo(registro, "observaciones", registro.getObservaciones(), request.getObservaciones(), registro::setObservaciones);
 
+        registroRedam actualizado = registroRepository.save(registro);
+
         return new ApiResponse<>(
                 true,
                 200,
                 "Registro actualizado correctamente",
-                mapToRegistroDTO(registroRepository.save(registro))
+                mapToRegistroDTO(actualizado)
         );
     }
 
@@ -226,10 +275,10 @@ public class registroRedamService {
     @Transactional
     public ApiResponse<Void> eliminar(Long id) {
 
-        registroRedam registro = registroRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Registro no encontrado"));
+        registroRedam registro = registroRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Registro no encontrado"));
 
         registro.setFechaBajaDeudor(OffsetDateTime.now());
+        registro.setEliminado("DEUDOR ELIMINADO");
         registroRepository.save(registro);
 
         return new ApiResponse<>(true, 200, "Registro eliminado correctamente", null);
