@@ -256,6 +256,24 @@ public class registroRedamService {
         deudorRepository.save(deudor);
 
         // ==================== CAMPOS DEL REGISTRO ====================
+        //Para modificar el expediente
+        expediente expediente = registro.getExpediente();
+
+        String nuevoNumeroExpediente = toUpper(request.getNumeroExpediente());
+
+        if (!Objects.equals(expediente.getNumeroExpediente(), nuevoNumeroExpediente)) {
+
+            auditarCambio(
+                    registro,
+                    "numero_expediente",
+                    expediente.getNumeroExpediente(),
+                    request.getNumeroExpediente()
+            );
+
+            expediente.setNumeroExpediente(nuevoNumeroExpediente);
+            expedienteRepository.save(expediente);
+        }
+
         actualizarCampo(registro, "motivo", registro.getMotivo(), request.getMotivo(), registro::setMotivo);
         actualizarCampo(registro, "monto", registro.getMonto(), request.getMonto(), registro::setMonto);
         actualizarCampo(registro, "banco", registro.getBanco(), request.getBanco(), registro::setBanco);

@@ -36,7 +36,7 @@ public class registroRedamController {
     }
 
     //================================Buscar por dni+nombre+apellido===================================================
-    @GetMapping
+   @GetMapping
     public ResponseEntity<ApiResponse<List<registroRedamResponse>>> buscar(
             @RequestParam String dni,
             @RequestParam String nombre,
