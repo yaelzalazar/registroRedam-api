@@ -21,18 +21,45 @@ public class deudorDetalleResponse {
     @Data
     @JsonPropertyOrder({
             "registro",
-            "tribunal",
-            "dni",
-            "deudor",
+            "id",
             "provincia",
-            "alta"
+            "tribunal",
+            "nombreDeudor",
+            "apellidoDeudor",
+            "tipoDocDeudor",
+            "dniDeudor",
+            "numeroExpediente",
+            "motivo",
+            "monto",
+            "banco",
+            "nombreDemandante",
+            "apellidoDemandante",
+            "tipoDocDemandante",
+            "dniDemandante",
+            "observaciones"
     })
     public static class contenidoDetalle {
+
         private int registro;
-        private String tribunal;
-        private String dni;
-        private String deudor;
+        private Long id;
         private String provincia;
-        private String alta;
+        private String tribunal;
+
+        private String nombreDeudor;
+        private String apellidoDeudor;
+        private String tipoDocDeudor;
+        private String dniDeudor;
+
+        private String numeroExpediente;
+        private String motivo;
+        private String monto;
+        private String banco;
+
+        private String nombreDemandante;
+        private String apellidoDemandante;
+        private String tipoDocDemandante;
+        private String dniDemandante;
+
+        private String observaciones;
     }
 }

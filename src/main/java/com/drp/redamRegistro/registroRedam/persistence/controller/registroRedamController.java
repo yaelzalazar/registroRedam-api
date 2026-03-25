@@ -36,29 +36,22 @@ public class registroRedamController {
     }
 
     //================================Buscar por dni+nombre+apellido===================================================
-   @GetMapping
-    public ResponseEntity<ApiResponse<List<registroRedamResponse>>> buscar(
+    @GetMapping
+    public Object buscar(
             @RequestParam String dni,
             @RequestParam String nombre,
             @RequestParam String apellido) {
 
-        List<registroRedamResponse> resultados =
-                registroRedamService.buscar(dni, nombre, apellido);
-
-        return ResponseEntity.ok(
-                new ApiResponse<>(true, 200,
-                        "Resultados encontrados", resultados));
+        return registroRedamService.obtenerDetallePorDni(dni);
     }
+
     //========================================Buscar por dni solo======================================================
     @GetMapping("/deudor/{dni}/expedientes")
-    public ResponseEntity<ApiResponse<List<registroRedamResponse>>> listarPorDni(
-            @PathVariable String dni) {
-
-        return ResponseEntity.ok(
-                new ApiResponse<>(true, 200,
-                        "Expedientes encontrados",
-                        registroRedamService.listarExpedientesPorDni(dni)));
+    public Object listarPorDni(@PathVariable String dni) {
+        return registroRedamService.obtenerDetallePorDni(dni);
     }
+
+
     //========================buscar por expediente====================================================================
     @GetMapping("/expediente/{numero}")
     public ResponseEntity<ApiResponse<List<registroRedamResponse>>> buscarPorExpediente(
@@ -94,7 +87,7 @@ public class registroRedamController {
     }
     //================================Detalle completo (como la api vieja de redam)=====================================
     @GetMapping("/redam/deudores/detalles")
-    public deudorDetalleResponse obtenerDetalle(@RequestParam String dni) {
+    public Object obtenerDetalle(@RequestParam String dni) {
         return registroRedamService.obtenerDetallePorDni(dni);
     }
 

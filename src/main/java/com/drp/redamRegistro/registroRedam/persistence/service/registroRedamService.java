@@ -343,7 +343,7 @@ public class registroRedamService {
         );
     }
     //==================Redam detalle completo como la api vieja========================================================
-    public deudorDetalleResponse obtenerDetallePorDni(String dni) {
+    public Object obtenerDetallePorDni(String dni){
 
         String dniUpper = toUpper(dni);
 
@@ -353,24 +353,26 @@ public class registroRedamService {
         deudorDetalleResponse response = new deudorDetalleResponse();
         response.setFlag(true);
         response.setFechaHoraConsulta(
-                java.time.format.DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm:ss").format(java.time.LocalDateTime.now())
+                java.time.format.DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm:ss")
+                        .format(java.time.LocalDateTime.now())
         );
 
         List<deudorDetalleResponse.contenidoDetalle> contenido = new java.util.ArrayList<>();
 
         if (registros.isEmpty()) {
 
-            response.setEsDeudor("No");
+            errorResponse error = new errorResponse();
 
-            deudorDetalleResponse.contenidoDetalle item = new deudorDetalleResponse.contenidoDetalle();
-            item.setRegistro(0);
-            item.setTribunal("-");
-            item.setDni(dniUpper);
-            item.setDeudor("-");
-            item.setProvincia("MENDOZA");
-            item.setAlta("-");
+            error.setFlag(false);
+            error.setFechaHoraConsulta(
+                    java.time.format.DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm:ss")
+                            .format(java.time.LocalDateTime.now())
+            );
+            error.setStatus(200);
+            error.setError("OK");
+            error.setMensaje("No se han encontrado resultados");
 
-            contenido.add(item);
+            return error;
 
         } else {
 
@@ -380,28 +382,35 @@ public class registroRedamService {
 
             for (registroRedam r : registros) {
 
-                deudorDetalleResponse.contenidoDetalle item = new deudorDetalleResponse.contenidoDetalle();
+                deudorDetalleResponse.contenidoDetalle item =
+                        new deudorDetalleResponse.contenidoDetalle();
 
                 item.setRegistro(i++);
-                item.setTribunal(r.getExpediente().getTribunal().getTribunal());
-                item.setDni(r.getExpediente().getDeudor().getDocDeudor());
-
-                String nombreCompleto =
-                        r.getExpediente().getDeudor().getApellidosDeudor() + ", " +
-                                r.getExpediente().getDeudor().getNombresDeudor();
-
-                item.setDeudor(nombreCompleto);
+                item.setId(r.getId());
                 item.setProvincia(r.getProvincia().getProvincia());
+                item.setTribunal(r.getExpediente().getTribunal().getTribunal());
 
-                String fechaAlta = r.getFechaAltaDeudor() != null
-                        ? r.getFechaAltaDeudor().toLocalDate().toString()
-                        : "-";
+                item.setNombreDeudor(r.getExpediente().getDeudor().getNombresDeudor());
+                item.setApellidoDeudor(r.getExpediente().getDeudor().getApellidosDeudor());
+                item.setTipoDocDeudor(r.getExpediente().getDeudor().getTipoDocDeudor());
+                item.setDniDeudor(r.getExpediente().getDeudor().getDocDeudor());
 
-                item.setAlta(fechaAlta);
+                item.setNumeroExpediente(r.getExpediente().getNumeroExpediente());
+                item.setMotivo(r.getMotivo());
+                item.setMonto(r.getMonto());
+                item.setBanco(r.getBanco());
+
+                item.setNombreDemandante(r.getNombreDemandante());
+                item.setApellidoDemandante(r.getApellidoDemandante());
+                item.setTipoDocDemandante(r.getTipoDocDemandante());
+                item.setDniDemandante(r.getDniDemandante());
+
+                item.setObservaciones(r.getObservaciones());
 
                 contenido.add(item);
             }
         }
+
         response.setContenido(contenido);
         return response;
     }
