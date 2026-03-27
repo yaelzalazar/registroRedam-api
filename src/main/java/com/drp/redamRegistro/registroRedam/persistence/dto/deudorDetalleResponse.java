@@ -36,7 +36,8 @@ public class deudorDetalleResponse {
             "apellidoDemandante",
             "tipoDocDemandante",
             "dniDemandante",
-            "observaciones"
+            "observaciones",
+            "alta"
     })
     public static class contenidoDetalle {
 
@@ -61,5 +62,6 @@ public class deudorDetalleResponse {
         private String dniDemandante;
 
         private String observaciones;
+        private String alta;
     }
 }

@@ -382,8 +382,7 @@ public class registroRedamService {
 
             for (registroRedam r : registros) {
 
-                deudorDetalleResponse.contenidoDetalle item =
-                        new deudorDetalleResponse.contenidoDetalle();
+                deudorDetalleResponse.contenidoDetalle item = new deudorDetalleResponse.contenidoDetalle();
 
                 item.setRegistro(i++);
                 item.setId(r.getId());
@@ -406,6 +405,13 @@ public class registroRedamService {
                 item.setDniDemandante(r.getDniDemandante());
 
                 item.setObservaciones(r.getObservaciones());
+
+                String fechaAlta = r.getFechaAltaDeudor() != null
+                        ? r.getFechaAltaDeudor()
+                        .format(java.time.format.DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm:ss"))
+                        : "-";
+
+                item.setAlta(fechaAlta);
 
                 contenido.add(item);
             }
