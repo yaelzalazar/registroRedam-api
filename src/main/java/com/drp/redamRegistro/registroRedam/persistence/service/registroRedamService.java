@@ -350,6 +350,49 @@ public class registroRedamService {
         List<registroRedam> registros =
                 registroRepository.findByExpediente_Deudor_DocDeudorAndFechaBajaDeudorIsNull(dniUpper);
 
+        return armarRespuestaDetalle(registros, dniUpper);
+    }
+    //------------buscar por diferentes campos--------------------------------------------------------
+    public Object obtenerDetalleFlexible(String dni, String nombre, String apellido) {
+
+        String dniUpper = toUpper(dni);
+        String nombreUpper = toUpper(nombre);
+        String apellidoUpper = toUpper(apellido);
+
+        List<registroRedam> registros;
+
+        //Caso 1: solo DNI
+        if (dniUpper != null && !dniUpper.isBlank()
+                && (nombreUpper == null || nombreUpper.isBlank())
+                && (apellidoUpper == null || apellidoUpper.isBlank())) {
+
+            registros = registroRepository
+                    .findByExpediente_Deudor_DocDeudorAndFechaBajaDeudorIsNull(dniUpper);
+
+            //Caso 2: nombre + apellido
+        } else if ((dniUpper == null || dniUpper.isBlank())
+                && nombreUpper != null && apellidoUpper != null) {
+
+            registros = registroRepository
+                    .findByExpediente_Deudor_NombresDeudorContainingIgnoreCaseAndExpediente_Deudor_ApellidosDeudorContainingIgnoreCaseAndFechaBajaDeudorIsNull(
+                            nombreUpper, apellidoUpper
+                    );
+
+            //Caso 3: dni + nombre + apellido
+        } else {
+
+            registros = registroRepository
+                    .findByExpediente_Deudor_DocDeudorAndExpediente_Deudor_NombresDeudorContainingIgnoreCaseAndExpediente_Deudor_ApellidosDeudorContainingIgnoreCaseAndFechaBajaDeudorIsNull(
+                            dniUpper, nombreUpper, apellidoUpper
+                    );
+        }
+
+        return armarRespuestaDetalle(registros, dniUpper);
+    }
+
+    //==============================================================================================
+    private Object armarRespuestaDetalle(List<registroRedam> registros, String dni) {
+
         deudorDetalleResponse response = new deudorDetalleResponse();
         response.setFlag(true);
         response.setFechaHoraConsulta(
@@ -362,59 +405,54 @@ public class registroRedamService {
         if (registros.isEmpty()) {
 
             errorResponse error = new errorResponse();
-
             error.setFlag(false);
-            error.setFechaHoraConsulta(
-                    java.time.format.DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm:ss")
-                            .format(java.time.LocalDateTime.now())
-            );
+            error.setFechaHoraConsulta(response.getFechaHoraConsulta());
             error.setStatus(200);
             error.setError("OK");
             error.setMensaje("No se han encontrado resultados");
 
             return error;
+        }
 
-        } else {
+        response.setEsDeudor("Sí");
 
-            response.setEsDeudor("Sí");
+        int i = 0;
 
-            int i = 0;
+        for (registroRedam r : registros) {
 
-            for (registroRedam r : registros) {
+            deudorDetalleResponse.contenidoDetalle item =
+                    new deudorDetalleResponse.contenidoDetalle();
 
-                deudorDetalleResponse.contenidoDetalle item = new deudorDetalleResponse.contenidoDetalle();
+            item.setRegistro(i++);
+            item.setId(r.getId());
+            item.setProvincia(r.getProvincia().getProvincia());
+            item.setTribunal(r.getExpediente().getTribunal().getTribunal());
 
-                item.setRegistro(i++);
-                item.setId(r.getId());
-                item.setProvincia(r.getProvincia().getProvincia());
-                item.setTribunal(r.getExpediente().getTribunal().getTribunal());
+            item.setNombreDeudor(r.getExpediente().getDeudor().getNombresDeudor());
+            item.setApellidoDeudor(r.getExpediente().getDeudor().getApellidosDeudor());
+            item.setTipoDocDeudor(r.getExpediente().getDeudor().getTipoDocDeudor());
+            item.setDniDeudor(r.getExpediente().getDeudor().getDocDeudor());
 
-                item.setNombreDeudor(r.getExpediente().getDeudor().getNombresDeudor());
-                item.setApellidoDeudor(r.getExpediente().getDeudor().getApellidosDeudor());
-                item.setTipoDocDeudor(r.getExpediente().getDeudor().getTipoDocDeudor());
-                item.setDniDeudor(r.getExpediente().getDeudor().getDocDeudor());
+            item.setNumeroExpediente(r.getExpediente().getNumeroExpediente());
+            item.setMotivo(r.getMotivo());
+            item.setMonto(r.getMonto());
+            item.setBanco(r.getBanco());
 
-                item.setNumeroExpediente(r.getExpediente().getNumeroExpediente());
-                item.setMotivo(r.getMotivo());
-                item.setMonto(r.getMonto());
-                item.setBanco(r.getBanco());
+            item.setNombreDemandante(r.getNombreDemandante());
+            item.setApellidoDemandante(r.getApellidoDemandante());
+            item.setTipoDocDemandante(r.getTipoDocDemandante());
+            item.setDniDemandante(r.getDniDemandante());
 
-                item.setNombreDemandante(r.getNombreDemandante());
-                item.setApellidoDemandante(r.getApellidoDemandante());
-                item.setTipoDocDemandante(r.getTipoDocDemandante());
-                item.setDniDemandante(r.getDniDemandante());
+            item.setObservaciones(r.getObservaciones());
 
-                item.setObservaciones(r.getObservaciones());
+            String fechaAlta = r.getFechaAltaDeudor() != null
+                    ? r.getFechaAltaDeudor()
+                    .format(java.time.format.DateTimeFormatter.ofPattern("dd-MM-yyyy"))
+                    : "-";
 
-                String fechaAlta = r.getFechaAltaDeudor() != null
-                        ? r.getFechaAltaDeudor()
-                        .format(java.time.format.DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm:ss"))
-                        : "-";
+            item.setAlta(fechaAlta);
 
-                item.setAlta(fechaAlta);
-
-                contenido.add(item);
-            }
+            contenido.add(item);
         }
 
         response.setContenido(contenido);

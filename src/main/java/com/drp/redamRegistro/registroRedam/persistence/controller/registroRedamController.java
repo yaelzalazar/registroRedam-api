@@ -38,11 +38,27 @@ public class registroRedamController {
     //================================Buscar por dni+nombre+apellido===================================================
     @GetMapping
     public Object buscar(
-            @RequestParam String dni,
-            @RequestParam String nombre,
-            @RequestParam String apellido) {
+            @RequestParam(required = false) String dni,
+            @RequestParam(required = false) String nombre,
+            @RequestParam(required = false) String apellido) {
 
-        return registroRedamService.obtenerDetallePorDni(dni);
+        if ((dni == null || dni.isBlank()) &&
+                (nombre == null || nombre.isBlank()) &&
+                (apellido == null || apellido.isBlank())) {
+
+            errorResponse error = new errorResponse();
+            error.setFlag(false);
+            error.setFechaHoraConsulta(
+                    java.time.format.DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm:ss")
+                            .format(java.time.LocalDateTime.now())
+            );
+            error.setStatus(400);
+            error.setError("Bad Request");
+            error.setMensaje("Debe enviar Documento o Nombre y Apellido para la búsqueda");
+
+            return error;
+        }
+        return registroRedamService.obtenerDetalleFlexible(dni, nombre, apellido);
     }
 
     //========================================Buscar por dni solo======================================================

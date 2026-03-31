@@ -24,6 +24,12 @@ public interface registroRedamRepository extends JpaRepository<registroRedam, Lo
     findByExpediente_NumeroExpedienteAndFechaBajaDeudorIsNull(
             String numeroExpediente
     );
+    //Buscar solo por nombre y apellido
+    List<registroRedam>
+    findByExpediente_Deudor_NombresDeudorContainingIgnoreCaseAndExpediente_Deudor_ApellidosDeudorContainingIgnoreCaseAndFechaBajaDeudorIsNull(
+            String nombre,
+            String apellido
+    );
     //"¿Existe algún registro activo (no dado de baja) para este DNI?"
     boolean existsByExpediente_Deudor_DocDeudorAndFechaBajaDeudorIsNull(String docDeudor);
 
